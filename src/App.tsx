@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import sequencerLogo from "./assets/toqueranter-logo.svg";
 import { MidiRouter } from "./core/midi";
 import {
   randomizeAppStateTracks,
@@ -36,9 +37,6 @@ const TIME_SIGNATURE_OPTIONS = [
 ];
 const STEP_PAGE_SIZE = 16;
 
-const trackIdEquals = (left: number | string, right: number | string): boolean =>
-  String(left) === String(right);
-
 const parseNumber = (value: string, fallback: number): number => {
   const next = Number(value);
   return Number.isFinite(next) ? next : fallback;
@@ -61,7 +59,6 @@ function App() {
   const [midiOutputs, setMidiOutputs] = useState<MidiPortInfo[]>([]);
   const [statusMessage, setStatusMessage] = useState("Ready");
   const [isGlobalClockPanelCollapsed, setIsGlobalClockPanelCollapsed] = useState(false);
-  const [selectedTrackId, setSelectedTrackId] = useState(1);
   const [trackPageById, setTrackPageById] = useState<Record<number, number>>({
     1: 0,
     2: 0,
@@ -143,34 +140,6 @@ function App() {
     midiRouterRef.current.selectOutput(state.selectedOutputId);
   }, [state.selectedOutputId]);
 
-  const selectedTrack = useMemo(
-    () =>
-      state.tracks.find((track) => trackIdEquals(track.id, selectedTrackId)) ??
-      state.tracks[0],
-    [selectedTrackId, state.tracks]
-  );
-  const selectedTrackOutputEvent = trackOutputById[selectedTrack.id];
-  const selectedTrackOutputValues = selectedTrackOutputEvent?.values;
-  const selectedTrackTotalPages = Math.max(
-    1,
-    Math.ceil(selectedTrack.length / STEP_PAGE_SIZE)
-  );
-  const selectedTrackPage = clamp(
-    trackPageById[selectedTrack.id] ?? 0,
-    0,
-    selectedTrackTotalPages - 1
-  );
-  const selectedTrackPageStart = selectedTrackPage * STEP_PAGE_SIZE;
-  const selectedTrackPageEnd = Math.min(
-    selectedTrack.length,
-    selectedTrackPageStart + STEP_PAGE_SIZE
-  );
-  const selectedTrackCurrentStep = clamp(
-    trackCurrentStepById[selectedTrack.id] ?? 0,
-    0,
-    selectedTrack.length - 1
-  );
-
   const applyTrackUpdate = (trackId: number, updater: (track: Track) => Track): void => {
     setState((previous) => {
       const source = previous.tracks.find((track) => track.id === trackId);
@@ -199,7 +168,7 @@ function App() {
     setState((previous) => ({
       ...previous,
       tracks: previous.tracks.map((track) =>
-        trackIdEquals(track.id, trackId)
+        track.id === trackId
           ? sanitizeTrack({ ...track, muted: muted ?? !track.muted })
           : track
       )
@@ -430,7 +399,14 @@ function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <h1>Standalone Sequencer</h1>
+        <h1 className="brand-title">
+          <span className="brand-blue">Toqu</span>
+          <span className="brand-orange">eRa</span>
+          <span className="brand-blue">nter</span>
+        </h1>
+        <div className="topbar-logo-slot" aria-hidden="true">
+          <img src={sequencerLogo} alt="" className="topbar-logo" />
+        </div>
         <div className="topbar-actions">
           <button
             onClick={toggleTransport}
@@ -620,760 +596,804 @@ function App() {
       </section>
 
       <section className="panel">
-        <h2>Tracks</h2>
-        <div className="track-tabs">
-          {state.tracks.map((track) => (
-            <button
-              key={track.id}
-              onClick={() => setSelectedTrackId(Number(track.id))}
-              className={trackIdEquals(track.id, selectedTrack.id) ? "active" : ""}
-            >
-              {track.name}
-              {track.muted ? " 🔇" : ""}
-            </button>
-          ))}
-        </div>
+        <h2>Track Visuals</h2>
+        <div className="track-visual-stack">
+          {state.tracks.map((track) => {
+            const totalPages = Math.max(1, Math.ceil(track.length / STEP_PAGE_SIZE));
+            const page = clamp(trackPageById[track.id] ?? 0, 0, totalPages - 1);
+            const pageStart = page * STEP_PAGE_SIZE;
+            const pageEnd = Math.min(track.length, pageStart + STEP_PAGE_SIZE);
+            const currentStep = clamp(trackCurrentStepById[track.id] ?? 0, 0, track.length - 1);
 
-        <div className="track-editor">
-          <div className="track-visual-card">
-            <div className="track-visual-header">
-              <h3>{selectedTrack.name} Step Visual</h3>
-              <div className="track-visual-meta">
-                <span>
-                  Page {selectedTrackPage + 1}/{selectedTrackTotalPages}
-                </span>
-                <button
-                  onClick={() =>
-                    setTrackPageById((previous) => ({
-                      ...previous,
-                      [selectedTrack.id]: Math.max(0, selectedTrackPage - 1)
-                    }))
-                  }
-                >
-                  Prev
-                </button>
-                <button
-                  onClick={() =>
-                    setTrackPageById((previous) => ({
-                      ...previous,
-                      [selectedTrack.id]: Math.min(
-                        selectedTrackTotalPages - 1,
-                        selectedTrackPage + 1
-                      )
-                    }))
-                  }
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-
-            <div className="track-visual-current">
-              <span>
-                Current Step: <strong>{selectedTrackCurrentStep + 1}</strong> /{" "}
-                {selectedTrack.length}
-              </span>
-            </div>
-
-            <div className="track-visual-grid">
-              {Array.from(
-                { length: selectedTrackPageEnd - selectedTrackPageStart },
-                (_, offset) => {
-                  const stepIndex = selectedTrackPageStart + offset;
-                  const step = selectedTrack.steps[stepIndex];
-                  const isCurrent = stepIndex === selectedTrackCurrentStep;
-                  const hasOutputValue = Boolean(step?.active && !step?.skip);
-
-                  return (
+            return (
+              <details key={`visual-${track.id}`} className="track-collapsible" open>
+                <summary className="track-collapsible-summary">
+                  {track.name} Visual {track.muted ? "🔇" : ""}
+                </summary>
+                <div className="track-collapsible-content">
+                  <div className="track-visual-header">
                     <button
                       type="button"
-                      key={`visual-step-${selectedTrack.id}-${stepIndex}`}
-                      onClick={() => toggleVisualStep(selectedTrack.id, stepIndex)}
-                      aria-pressed={Boolean(step?.active)}
-                      title={step?.active ? "Turn step off" : "Turn step on and randomize values"}
-                      className={`track-visual-step ${
-                        hasOutputValue ? "has-output" : "no-output"
-                      } ${isCurrent ? "current" : ""}`}
+                      className={`track-mute-toggle ${
+                        track.muted ? "track-mute-toggle--muted" : "track-mute-toggle--unmuted"
+                      }`}
+                      onClick={() => setTrackMuted(track.id, !track.muted)}
                     >
-                      <span className="track-visual-step-number">{stepIndex + 1}</span>
+                      {track.muted ? "unmute" : "mute"}
                     </button>
-                  );
-                }
-              )}
-            </div>
-          </div>
+                    <div className="track-visual-meta">
+                      <span>
+                        Page {page + 1}/{totalPages}
+                      </span>
+                      <button
+                        onClick={() =>
+                          setTrackPageById((previous) => ({
+                            ...previous,
+                            [track.id]: Math.max(0, page - 1)
+                          }))
+                        }
+                      >
+                        Prev
+                      </button>
+                      <button
+                        onClick={() =>
+                          setTrackPageById((previous) => ({
+                            ...previous,
+                            [track.id]: Math.min(totalPages - 1, page + 1)
+                          }))
+                        }
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
 
-          <button
-            type="button"
-            className={`track-mute-toggle ${
-              selectedTrack.muted ? "track-mute-toggle--muted" : "track-mute-toggle--unmuted"
-            }`}
-            onClick={() => setTrackMuted(Number(selectedTrack.id), !selectedTrack.muted)}
-          >
-            {selectedTrack.muted ? "unmute" : "mute"}
-          </button>
+                  <div className="track-visual-current">
+                    <span>
+                      Current Step: <strong>{currentStep + 1}</strong> / {track.length}
+                    </span>
+                  </div>
 
-          <div className="track-output-indicator">
-            {selectedTrackOutputValues ? (
-              <>
-                <span>
-                  Step {selectedTrackOutputEvent?.stepIndex !== undefined
-                    ? selectedTrackOutputEvent.stepIndex + 1
-                    : "-"}
-                </span>
-                {selectedTrack.type === "melodic" &&
-                selectedTrackOutputValues.cvCc !== undefined ? (
-                  <span>
-                    CV {selectedTrackOutputValues.cvRaw?.toFixed(2)} → CC
-                    {selectedTrackOutputValues.cvCc}:{selectedTrackOutputValues.cvMidi}
-                  </span>
-                ) : null}
-                <span>
-                  Gate CC{selectedTrackOutputValues.gateCc}:{selectedTrackOutputValues.gateMidi}
-                </span>
-                <span>
-                  C1 {selectedTrackOutputValues.control1Raw.toFixed(2)} → CC
-                  {selectedTrackOutputValues.control1Cc}:{selectedTrackOutputValues.control1Midi}
-                </span>
-                <span>
-                  C2 {selectedTrackOutputValues.control2Raw.toFixed(2)} → CC
-                  {selectedTrackOutputValues.control2Cc}:{selectedTrackOutputValues.control2Midi}
-                </span>
-              </>
-            ) : (
-              <span>No output yet.</span>
-            )}
-          </div>
+                  <div className="track-visual-grid">
+                    {Array.from({ length: pageEnd - pageStart }, (_, offset) => {
+                      const stepIndex = pageStart + offset;
+                      const step = track.steps[stepIndex];
+                      const isCurrent = stepIndex === currentStep;
+                      const hasOutputValue = Boolean(step?.active && !step?.skip);
 
-          <div className="grid grid-6">
-            <label>
-              Name
-              <input
-                value={selectedTrack.name}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    name: event.target.value
-                  }))
-                }
-              />
-            </label>
-            <label>
-              Sequence Length
-              <input
-                type="number"
-                min={1}
-                max={64}
-                value={selectedTrack.length}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    length: parseNumber(event.target.value, track.length)
-                  }))
-                }
-              />
-            </label>
-            <label>
-              Subdivision
-              <select
-                value={selectedTrack.subdivision}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    subdivision: event.target.value as Track["subdivision"]
-                  }))
-                }
-              >
-                {SUBDIVISIONS.map((subdivision) => (
-                  <option key={subdivision} value={subdivision}>
-                    {subdivision}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Ratchet %
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={selectedTrack.ratchetPercentage}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    ratchetPercentage: parseNumber(event.target.value, track.ratchetPercentage)
-                  }))
-                }
-              />
-              <span>{selectedTrack.ratchetPercentage.toFixed(0)}%</span>
-            </label>
-            <label>
-              Track Swing
-              <input
-                type="range"
-                min={0}
-                max={0.49}
-                step={0.01}
-                value={selectedTrack.swing}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    swing: parseNumber(event.target.value, track.swing)
-                  }))
-                }
-              />
-              <span>{selectedTrack.swing.toFixed(2)}</span>
-            </label>
-            <label>
-              Link Group
-              <input
-                value={selectedTrack.linkedGroup}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    linkedGroup: event.target.value
-                  }))
-                }
-                placeholder="e.g. A"
-              />
-            </label>
-            <label>
-              Seed Offset
-              <input
-                type="number"
-                value={selectedTrack.seed}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    seed: parseNumber(event.target.value, track.seed)
-                  }))
-                }
-              />
-            </label>
-            <label>
-              Glide Chance
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={selectedTrack.glideChance}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    glideChance: parseNumber(event.target.value, track.glideChance)
-                  }))
-                }
-              />
-              <span>{selectedTrack.glideChance.toFixed(2)}</span>
-            </label>
-            <label>
-              Skip Chance
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={selectedTrack.stepSkipChance}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    stepSkipChance: parseNumber(event.target.value, track.stepSkipChance)
-                  }))
-                }
-              />
-              <span>{selectedTrack.stepSkipChance.toFixed(2)}</span>
-            </label>
-            <label>
-              Probability Floor
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={selectedTrack.probabilityFloor}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    probabilityFloor: parseNumber(event.target.value, track.probabilityFloor)
-                  }))
-                }
-              />
-              <span>{selectedTrack.probabilityFloor.toFixed(2)}</span>
-            </label>
-            <label>
-              Ratchet Min
-              <input
-                type="number"
-                min={1}
-                max={8}
-                value={selectedTrack.ratchetMin}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    ratchetMin: parseNumber(event.target.value, track.ratchetMin)
-                  }))
-                }
-              />
-            </label>
-            <label>
-              Ratchet Max
-              <input
-                type="number"
-                min={1}
-                max={8}
-                value={selectedTrack.ratchetMax}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    ratchetMax: parseNumber(event.target.value, track.ratchetMax)
-                  }))
-                }
-              />
-            </label>
-          </div>
+                      return (
+                        <button
+                          type="button"
+                          key={`visual-step-${track.id}-${stepIndex}`}
+                          onClick={() => toggleVisualStep(track.id, stepIndex)}
+                          aria-pressed={Boolean(step?.active)}
+                          title={step?.active ? "Turn step off" : "Turn step on and randomize values"}
+                          className={`track-visual-step ${
+                            hasOutputValue ? "has-output" : "no-output"
+                          } ${isCurrent ? "current" : ""}`}
+                        >
+                          <span className="track-visual-step-number">{stepIndex + 1}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      </section>
 
-          {selectedTrack.type === "melodic" ? (
-            <div className="grid grid-4">
-              <label>
-                Scale
-                <select
-                  value={selectedTrack.scale}
-                  onChange={(event) =>
-                    applyTrackUpdate(selectedTrack.id, (track) =>
-                      track.type === "melodic"
-                        ? { ...track, scale: event.target.value as ScaleName }
-                        : track
-                    )
-                  }
-                >
-                  {SCALE_NAMES.map((scale) => (
-                    <option key={scale} value={scale}>
-                      {scale}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                CV Min
-                <input
-                  type="number"
-                  min={0}
-                  max={127}
-                  value={selectedTrack.cvRange.min}
-                  onChange={(event) =>
-                    applyTrackUpdate(selectedTrack.id, (track) =>
-                      track.type === "melodic"
-                        ? {
-                            ...track,
-                            cvRange: {
-                              ...track.cvRange,
-                              min: parseNumber(event.target.value, track.cvRange.min)
-                            }
-                          }
-                        : track
-                    )
-                  }
-                />
-              </label>
-              <label>
-                CV Max
-                <input
-                  type="number"
-                  min={0}
-                  max={127}
-                  value={selectedTrack.cvRange.max}
-                  onChange={(event) =>
-                    applyTrackUpdate(selectedTrack.id, (track) =>
-                      track.type === "melodic"
-                        ? {
-                            ...track,
-                            cvRange: {
-                              ...track.cvRange,
-                              max: parseNumber(event.target.value, track.cvRange.max)
-                            }
-                          }
-                        : track
-                    )
-                  }
-                />
-              </label>
-            </div>
-          ) : (
-            <div className="grid grid-4">
-              <label>
-                Time Signature
-                <select
-                  value={`${selectedTrack.timeSignature.numerator}/${selectedTrack.timeSignature.denominator}`}
-                  onChange={(event) => {
-                    const [numerator, denominator] = event.target.value
-                      .split("/")
-                      .map((part) => Number(part));
-                    applyTrackUpdate(selectedTrack.id, (track) =>
-                      track.type === "rhythm"
-                        ? {
-                            ...track,
-                            timeSignature: {
-                              numerator: parseNumber(String(numerator), track.timeSignature.numerator),
-                              denominator: parseNumber(
-                                String(denominator),
-                                track.timeSignature.denominator
-                              )
-                            }
-                          }
-                        : track
-                    );
-                  }}
-                >
-                  {TIME_SIGNATURE_OPTIONS.map((option) => (
-                    <option key={option.label} value={`${option.numerator}/${option.denominator}`}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Numerator
-                <input
-                  type="number"
-                  min={1}
-                  max={32}
-                  value={selectedTrack.timeSignature.numerator}
-                  onChange={(event) =>
-                    applyTrackUpdate(selectedTrack.id, (track) =>
-                      track.type === "rhythm"
-                        ? {
-                            ...track,
-                            timeSignature: {
-                              ...track.timeSignature,
-                              numerator: parseNumber(
-                                event.target.value,
-                                track.timeSignature.numerator
-                              )
-                            }
-                          }
-                        : track
-                    )
-                  }
-                />
-              </label>
-              <label>
-                Denominator
-                <input
-                  type="number"
-                  min={1}
-                  max={32}
-                  value={selectedTrack.timeSignature.denominator}
-                  onChange={(event) =>
-                    applyTrackUpdate(selectedTrack.id, (track) =>
-                      track.type === "rhythm"
-                        ? {
-                            ...track,
-                            timeSignature: {
-                              ...track.timeSignature,
-                              denominator: parseNumber(
-                                event.target.value,
-                                track.timeSignature.denominator
-                              )
-                            }
-                          }
-                        : track
-                    )
-                  }
-                />
-              </label>
-              <label>
-                Placement Density
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={selectedTrack.density}
-                  onChange={(event) =>
-                    applyTrackUpdate(selectedTrack.id, (track) =>
-                      track.type === "rhythm"
-                        ? {
-                            ...track,
-                            density: parseNumber(event.target.value, track.density)
-                          }
-                        : track
-                    )
-                  }
-                />
-                <span>{selectedTrack.density.toFixed(2)}</span>
-              </label>
-            </div>
-          )}
+      <section className="panel">
+        <h2>Track Controls</h2>
+        <div className="track-controls-list">
+          {state.tracks.map((track) => {
+            const trackOutputEvent = trackOutputById[track.id];
+            const trackOutputValues = trackOutputEvent?.values;
+            return (
+              <details key={`controls-${track.id}`} className="track-controls-collapsible">
+                <summary className="track-collapsible-summary">
+                  {track.name} Controls
+                </summary>
+                <div className="track-collapsible-content">
+                  <div className="track-output-indicator">
+                    {trackOutputValues ? (
+                      <>
+                        <span>
+                          Step {trackOutputEvent?.stepIndex !== undefined
+                            ? trackOutputEvent.stepIndex + 1
+                            : "-"}
+                        </span>
+                        {track.type === "melodic" && trackOutputValues.cvCc !== undefined ? (
+                          <span>
+                            CV {trackOutputValues.cvRaw?.toFixed(2)} → CC
+                            {trackOutputValues.cvCc}:{trackOutputValues.cvMidi}
+                          </span>
+                        ) : null}
+                        <span>
+                          Gate CC{trackOutputValues.gateCc}:{trackOutputValues.gateMidi}
+                        </span>
+                        <span>
+                          C1 {trackOutputValues.control1Raw.toFixed(2)} → CC
+                          {trackOutputValues.control1Cc}:{trackOutputValues.control1Midi}
+                        </span>
+                        <span>
+                          C2 {trackOutputValues.control2Raw.toFixed(2)} → CC
+                          {trackOutputValues.control2Cc}:{trackOutputValues.control2Midi}
+                        </span>
+                      </>
+                    ) : (
+                      <span>No output yet.</span>
+                    )}
+                  </div>
 
-          <div className="grid grid-4">
-            {selectedTrack.type === "melodic" ? (
-              <label>
-                CV CC
-                <input
-                  type="number"
-                  min={0}
-                  max={127}
-                  value={selectedTrack.outputs.cv ?? 0}
-                  onChange={(event) =>
-                    applyTrackUpdate(selectedTrack.id, (track) =>
-                      track.type === "melodic"
-                        ? {
-                            ...track,
+                  <div className="grid grid-6">
+                    <label>
+                      Name
+                      <input
+                        value={track.name}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            name: event.target.value
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Sequence Length
+                      <input
+                        type="number"
+                        min={1}
+                        max={64}
+                        value={track.length}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            length: parseNumber(event.target.value, nextTrack.length)
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Subdivision
+                      <select
+                        value={track.subdivision}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            subdivision: event.target.value as Track["subdivision"]
+                          }))
+                        }
+                      >
+                        {SUBDIVISIONS.map((subdivision) => (
+                          <option key={subdivision} value={subdivision}>
+                            {subdivision}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Ratchet %
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={track.ratchetPercentage}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            ratchetPercentage: parseNumber(
+                              event.target.value,
+                              nextTrack.ratchetPercentage
+                            )
+                          }))
+                        }
+                      />
+                      <span>{track.ratchetPercentage.toFixed(0)}%</span>
+                    </label>
+                    <label>
+                      Track Swing
+                      <input
+                        type="range"
+                        min={0}
+                        max={0.49}
+                        step={0.01}
+                        value={track.swing}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            swing: parseNumber(event.target.value, nextTrack.swing)
+                          }))
+                        }
+                      />
+                      <span>{track.swing.toFixed(2)}</span>
+                    </label>
+                    <label>
+                      Link Group
+                      <input
+                        value={track.linkedGroup}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            linkedGroup: event.target.value
+                          }))
+                        }
+                        placeholder="e.g. A"
+                      />
+                    </label>
+                    <label>
+                      Seed Offset
+                      <input
+                        type="number"
+                        value={track.seed}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            seed: parseNumber(event.target.value, nextTrack.seed)
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Glide Chance
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        value={track.glideChance}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            glideChance: parseNumber(event.target.value, nextTrack.glideChance)
+                          }))
+                        }
+                      />
+                      <span>{track.glideChance.toFixed(2)}</span>
+                    </label>
+                    <label>
+                      Skip Chance
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        value={track.stepSkipChance}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            stepSkipChance: parseNumber(
+                              event.target.value,
+                              nextTrack.stepSkipChance
+                            )
+                          }))
+                        }
+                      />
+                      <span>{track.stepSkipChance.toFixed(2)}</span>
+                    </label>
+                    <label>
+                      Probability Floor
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        value={track.probabilityFloor}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            probabilityFloor: parseNumber(
+                              event.target.value,
+                              nextTrack.probabilityFloor
+                            )
+                          }))
+                        }
+                      />
+                      <span>{track.probabilityFloor.toFixed(2)}</span>
+                    </label>
+                    <label>
+                      Ratchet Min
+                      <input
+                        type="number"
+                        min={1}
+                        max={8}
+                        value={track.ratchetMin}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            ratchetMin: parseNumber(event.target.value, nextTrack.ratchetMin)
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Ratchet Max
+                      <input
+                        type="number"
+                        min={1}
+                        max={8}
+                        value={track.ratchetMax}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            ratchetMax: parseNumber(event.target.value, nextTrack.ratchetMax)
+                          }))
+                        }
+                      />
+                    </label>
+                  </div>
+
+                  {track.type === "melodic" ? (
+                    <div className="grid grid-4">
+                      <label>
+                        Scale
+                        <select
+                          value={track.scale}
+                          onChange={(event) =>
+                            applyTrackUpdate(track.id, (nextTrack) =>
+                              nextTrack.type === "melodic"
+                                ? { ...nextTrack, scale: event.target.value as ScaleName }
+                                : nextTrack
+                            )
+                          }
+                        >
+                          {SCALE_NAMES.map((scale) => (
+                            <option key={scale} value={scale}>
+                              {scale}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        CV Min
+                        <input
+                          type="number"
+                          min={0}
+                          max={127}
+                          value={track.cvRange.min}
+                          onChange={(event) =>
+                            applyTrackUpdate(track.id, (nextTrack) =>
+                              nextTrack.type === "melodic"
+                                ? {
+                                    ...nextTrack,
+                                    cvRange: {
+                                      ...nextTrack.cvRange,
+                                      min: parseNumber(event.target.value, nextTrack.cvRange.min)
+                                    }
+                                  }
+                                : nextTrack
+                            )
+                          }
+                        />
+                      </label>
+                      <label>
+                        CV Max
+                        <input
+                          type="number"
+                          min={0}
+                          max={127}
+                          value={track.cvRange.max}
+                          onChange={(event) =>
+                            applyTrackUpdate(track.id, (nextTrack) =>
+                              nextTrack.type === "melodic"
+                                ? {
+                                    ...nextTrack,
+                                    cvRange: {
+                                      ...nextTrack.cvRange,
+                                      max: parseNumber(event.target.value, nextTrack.cvRange.max)
+                                    }
+                                  }
+                                : nextTrack
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="grid grid-4">
+                      <label>
+                        Time Signature
+                        <select
+                          value={`${track.timeSignature.numerator}/${track.timeSignature.denominator}`}
+                          onChange={(event) => {
+                            const [numerator, denominator] = event.target.value
+                              .split("/")
+                              .map((part) => Number(part));
+                            applyTrackUpdate(track.id, (nextTrack) =>
+                              nextTrack.type === "rhythm"
+                                ? {
+                                    ...nextTrack,
+                                    timeSignature: {
+                                      numerator: parseNumber(
+                                        String(numerator),
+                                        nextTrack.timeSignature.numerator
+                                      ),
+                                      denominator: parseNumber(
+                                        String(denominator),
+                                        nextTrack.timeSignature.denominator
+                                      )
+                                    }
+                                  }
+                                : nextTrack
+                            );
+                          }}
+                        >
+                          {TIME_SIGNATURE_OPTIONS.map((option) => (
+                            <option
+                              key={option.label}
+                              value={`${option.numerator}/${option.denominator}`}
+                            >
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Numerator
+                        <input
+                          type="number"
+                          min={1}
+                          max={32}
+                          value={track.timeSignature.numerator}
+                          onChange={(event) =>
+                            applyTrackUpdate(track.id, (nextTrack) =>
+                              nextTrack.type === "rhythm"
+                                ? {
+                                    ...nextTrack,
+                                    timeSignature: {
+                                      ...nextTrack.timeSignature,
+                                      numerator: parseNumber(
+                                        event.target.value,
+                                        nextTrack.timeSignature.numerator
+                                      )
+                                    }
+                                  }
+                                : nextTrack
+                            )
+                          }
+                        />
+                      </label>
+                      <label>
+                        Denominator
+                        <input
+                          type="number"
+                          min={1}
+                          max={32}
+                          value={track.timeSignature.denominator}
+                          onChange={(event) =>
+                            applyTrackUpdate(track.id, (nextTrack) =>
+                              nextTrack.type === "rhythm"
+                                ? {
+                                    ...nextTrack,
+                                    timeSignature: {
+                                      ...nextTrack.timeSignature,
+                                      denominator: parseNumber(
+                                        event.target.value,
+                                        nextTrack.timeSignature.denominator
+                                      )
+                                    }
+                                  }
+                                : nextTrack
+                            )
+                          }
+                        />
+                      </label>
+                      <label>
+                        Placement Density
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={track.density}
+                          onChange={(event) =>
+                            applyTrackUpdate(track.id, (nextTrack) =>
+                              nextTrack.type === "rhythm"
+                                ? {
+                                    ...nextTrack,
+                                    density: parseNumber(event.target.value, nextTrack.density)
+                                  }
+                                : nextTrack
+                            )
+                          }
+                        />
+                        <span>{track.density.toFixed(2)}</span>
+                      </label>
+                    </div>
+                  )}
+
+                  <div className="grid grid-4">
+                    {track.type === "melodic" ? (
+                      <label>
+                        CV CC
+                        <input
+                          type="number"
+                          min={0}
+                          max={127}
+                          value={track.outputs.cv ?? 0}
+                          onChange={(event) =>
+                            applyTrackUpdate(track.id, (nextTrack) =>
+                              nextTrack.type === "melodic"
+                                ? {
+                                    ...nextTrack,
+                                    outputs: {
+                                      ...nextTrack.outputs,
+                                      cv: parseNumber(
+                                        event.target.value,
+                                        nextTrack.outputs.cv ?? 0
+                                      )
+                                    }
+                                  }
+                                : nextTrack
+                            )
+                          }
+                        />
+                      </label>
+                    ) : null}
+                    <label>
+                      Gate CC
+                      <input
+                        type="number"
+                        min={0}
+                        max={127}
+                        value={track.outputs.gate}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
                             outputs: {
-                              ...track.outputs,
-                              cv: parseNumber(event.target.value, track.outputs.cv ?? 0)
+                              ...nextTrack.outputs,
+                              gate: parseNumber(event.target.value, nextTrack.outputs.gate)
                             }
-                          }
-                        : track
-                    )
-                  }
-                />
-              </label>
-            ) : null}
-            <label>
-              Gate CC
-              <input
-                type="number"
-                min={0}
-                max={127}
-                value={selectedTrack.outputs.gate}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    outputs: {
-                      ...track.outputs,
-                      gate: parseNumber(event.target.value, track.outputs.gate)
-                    }
-                  }))
-                }
-              />
-            </label>
-            <label>
-              Control 1 CC
-              <input
-                type="number"
-                min={0}
-                max={127}
-                value={selectedTrack.outputs.control1}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    outputs: {
-                      ...track.outputs,
-                      control1: parseNumber(event.target.value, track.outputs.control1)
-                    }
-                  }))
-                }
-              />
-            </label>
-            <label>
-              Control 1 Polarity
-              <select
-                value={selectedTrack.controlPolarities.control1}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    controlPolarities: {
-                      ...track.controlPolarities,
-                      control1: event.target.value as Track["controlPolarities"]["control1"]
-                    }
-                  }))
-                }
-              >
-                <option value="unipolar">Unipolar</option>
-                <option value="bipolar">Bipolar</option>
-              </select>
-            </label>
-            <label>
-              Control 2 CC
-              <input
-                type="number"
-                min={0}
-                max={127}
-                value={selectedTrack.outputs.control2}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    outputs: {
-                      ...track.outputs,
-                      control2: parseNumber(event.target.value, track.outputs.control2)
-                    }
-                  }))
-                }
-              />
-            </label>
-            <label>
-              Control 2 Polarity
-              <select
-                value={selectedTrack.controlPolarities.control2}
-                onChange={(event) =>
-                  applyTrackUpdate(selectedTrack.id, (track) => ({
-                    ...track,
-                    controlPolarities: {
-                      ...track.controlPolarities,
-                      control2: event.target.value as Track["controlPolarities"]["control2"]
-                    }
-                  }))
-                }
-              >
-                <option value="unipolar">Unipolar</option>
-                <option value="bipolar">Bipolar</option>
-              </select>
-            </label>
-          </div>
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Control 1 CC
+                      <input
+                        type="number"
+                        min={0}
+                        max={127}
+                        value={track.outputs.control1}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            outputs: {
+                              ...nextTrack.outputs,
+                              control1: parseNumber(
+                                event.target.value,
+                                nextTrack.outputs.control1
+                              )
+                            }
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Control 1 Polarity
+                      <select
+                        value={track.controlPolarities.control1}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            controlPolarities: {
+                              ...nextTrack.controlPolarities,
+                              control1: event.target.value as Track["controlPolarities"]["control1"]
+                            }
+                          }))
+                        }
+                      >
+                        <option value="unipolar">Unipolar</option>
+                        <option value="bipolar">Bipolar</option>
+                      </select>
+                    </label>
+                    <label>
+                      Control 2 CC
+                      <input
+                        type="number"
+                        min={0}
+                        max={127}
+                        value={track.outputs.control2}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            outputs: {
+                              ...nextTrack.outputs,
+                              control2: parseNumber(
+                                event.target.value,
+                                nextTrack.outputs.control2
+                              )
+                            }
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Control 2 Polarity
+                      <select
+                        value={track.controlPolarities.control2}
+                        onChange={(event) =>
+                          applyTrackUpdate(track.id, (nextTrack) => ({
+                            ...nextTrack,
+                            controlPolarities: {
+                              ...nextTrack.controlPolarities,
+                              control2: event.target.value as Track["controlPolarities"]["control2"]
+                            }
+                          }))
+                        }
+                      >
+                        <option value="unipolar">Unipolar</option>
+                        <option value="bipolar">Bipolar</option>
+                      </select>
+                    </label>
+                  </div>
 
-          <div className="button-row">
-            <button onClick={() => randomizeOneTrack(selectedTrack.id)}>
-              Randomize {selectedTrack.name}
-            </button>
-          </div>
+                  <div className="button-row">
+                    <button onClick={() => randomizeOneTrack(track.id)}>
+                      Randomize {track.name}
+                    </button>
+                  </div>
 
-          <div className="step-grid">
-            {selectedTrack.steps.slice(0, selectedTrack.length).map((step, index) => (
-              <div key={`${selectedTrack.id}-${index}`} className="step-card">
-                <h4>Step {index + 1}</h4>
-                <label className="inline-checkbox">
-                  On
-                  <input
-                    type="checkbox"
-                    checked={step.active}
-                    onChange={(event) =>
-                      updateStep(selectedTrack.id, index, (currentStep) => ({
-                        ...currentStep,
-                        active: event.target.checked
-                      }))
-                    }
-                  />
-                </label>
-                <label className="inline-checkbox">
-                  Skip
-                  <input
-                    type="checkbox"
-                    checked={step.skip}
-                    onChange={(event) =>
-                      updateStep(selectedTrack.id, index, (currentStep) => ({
-                        ...currentStep,
-                        skip: event.target.checked
-                      }))
-                    }
-                  />
-                </label>
-                <label>
-                  Gate Width
-                  <input
-                    type="range"
-                    min={0.05}
-                    max={1}
-                    step={0.01}
-                    value={step.gateWidth}
-                    onChange={(event) =>
-                      updateStep(selectedTrack.id, index, (currentStep) => ({
-                        ...currentStep,
-                        gateWidth: parseNumber(event.target.value, currentStep.gateWidth)
-                      }))
-                    }
-                  />
-                  <span>{step.gateWidth.toFixed(2)}</span>
-                </label>
-                <label>
-                  Ratchets
-                  <input
-                    type="number"
-                    min={1}
-                    max={8}
-                    value={step.ratchetCount}
-                    onChange={(event) =>
-                      updateStep(selectedTrack.id, index, (currentStep) => ({
-                        ...currentStep,
-                        ratchetCount: parseNumber(event.target.value, currentStep.ratchetCount)
-                      }))
-                    }
-                  />
-                </label>
-                <label className="inline-checkbox">
-                  Glide
-                  <input
-                    type="checkbox"
-                    checked={step.glide}
-                    onChange={(event) =>
-                      updateStep(selectedTrack.id, index, (currentStep) => ({
-                        ...currentStep,
-                        glide: event.target.checked
-                      }))
-                    }
-                  />
-                </label>
-                {selectedTrack.type === "melodic" ? (
-                  <label>
-                    CV
-                    <input
-                      type="number"
-                      min={0}
-                      max={127}
-                      step={selectedTrack.scale === "quartertone" ? 0.5 : 1}
-                      value={step.cv}
-                      onChange={(event) =>
-                        updateStep(selectedTrack.id, index, (currentStep) => ({
-                          ...currentStep,
-                          cv: parseNumber(event.target.value, currentStep.cv)
-                        }))
-                      }
-                    />
-                  </label>
-                ) : null}
-                <label>
-                  Control 1
-                  <input
-                    type="number"
-                    min={selectedTrack.controlPolarities.control1 === "bipolar" ? -1 : 0}
-                    max={1}
-                    step={0.01}
-                    value={step.control1}
-                    onChange={(event) =>
-                      updateStep(selectedTrack.id, index, (currentStep) => ({
-                        ...currentStep,
-                        control1: parseNumber(event.target.value, currentStep.control1)
-                      }))
-                    }
-                  />
-                </label>
-                <label>
-                  Control 2
-                  <input
-                    type="number"
-                    min={selectedTrack.controlPolarities.control2 === "bipolar" ? -1 : 0}
-                    max={1}
-                    step={0.01}
-                    value={step.control2}
-                    onChange={(event) =>
-                      updateStep(selectedTrack.id, index, (currentStep) => ({
-                        ...currentStep,
-                        control2: parseNumber(event.target.value, currentStep.control2)
-                      }))
-                    }
-                  />
-                </label>
-                <label>
-                  Probability
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={step.probability}
-                    onChange={(event) =>
-                      updateStep(selectedTrack.id, index, (currentStep) => ({
-                        ...currentStep,
-                        probability: parseNumber(event.target.value, currentStep.probability)
-                      }))
-                    }
-                  />
-                  <span>{step.probability.toFixed(2)}</span>
-                </label>
-              </div>
-            ))}
-          </div>
+                  <div className="step-grid">
+                    {track.steps.slice(0, track.length).map((step, index) => (
+                      <details key={`${track.id}-${index}`} className="step-card step-detail">
+                        <summary className="step-summary">
+                          Step {index + 1} {step.active ? "• on" : "• off"}
+                        </summary>
+                        <div className="step-detail-content">
+                          <label className="inline-checkbox">
+                            On
+                            <input
+                              type="checkbox"
+                              checked={step.active}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  active: event.target.checked
+                                }))
+                              }
+                            />
+                          </label>
+                          <label className="inline-checkbox">
+                            Skip
+                            <input
+                              type="checkbox"
+                              checked={step.skip}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  skip: event.target.checked
+                                }))
+                              }
+                            />
+                          </label>
+                          <label>
+                            Gate Width
+                            <input
+                              type="range"
+                              min={0.05}
+                              max={1}
+                              step={0.01}
+                              value={step.gateWidth}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  gateWidth: parseNumber(event.target.value, currentStep.gateWidth)
+                                }))
+                              }
+                            />
+                            <span>{step.gateWidth.toFixed(2)}</span>
+                          </label>
+                          <label>
+                            Ratchets
+                            <input
+                              type="number"
+                              min={1}
+                              max={8}
+                              value={step.ratchetCount}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  ratchetCount: parseNumber(
+                                    event.target.value,
+                                    currentStep.ratchetCount
+                                  )
+                                }))
+                              }
+                            />
+                          </label>
+                          <label className="inline-checkbox">
+                            Glide
+                            <input
+                              type="checkbox"
+                              checked={step.glide}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  glide: event.target.checked
+                                }))
+                              }
+                            />
+                          </label>
+                          {track.type === "melodic" ? (
+                            <label>
+                              CV
+                              <input
+                                type="number"
+                                min={0}
+                                max={127}
+                                step={track.scale === "quartertone" ? 0.5 : 1}
+                                value={step.cv}
+                                onChange={(event) =>
+                                  updateStep(track.id, index, (currentStep) => ({
+                                    ...currentStep,
+                                    cv: parseNumber(event.target.value, currentStep.cv)
+                                  }))
+                                }
+                              />
+                            </label>
+                          ) : null}
+                          <label>
+                            Control 1
+                            <input
+                              type="number"
+                              min={track.controlPolarities.control1 === "bipolar" ? -1 : 0}
+                              max={1}
+                              step={0.01}
+                              value={step.control1}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  control1: parseNumber(event.target.value, currentStep.control1)
+                                }))
+                              }
+                            />
+                          </label>
+                          <label>
+                            Control 2
+                            <input
+                              type="number"
+                              min={track.controlPolarities.control2 === "bipolar" ? -1 : 0}
+                              max={1}
+                              step={0.01}
+                              value={step.control2}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  control2: parseNumber(event.target.value, currentStep.control2)
+                                }))
+                              }
+                            />
+                          </label>
+                          <label>
+                            Probability
+                            <input
+                              type="range"
+                              min={0}
+                              max={1}
+                              step={0.01}
+                              value={step.probability}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  probability: parseNumber(
+                                    event.target.value,
+                                    currentStep.probability
+                                  )
+                                }))
+                              }
+                            />
+                            <span>{step.probability.toFixed(2)}</span>
+                          </label>
+                        </div>
+                      </details>
+                    ))}
+                  </div>
+                </div>
+              </details>
+            );
+          })}
         </div>
       </section>
 

@@ -47,10 +47,10 @@ const makeMelodicTrack = (id: number): MelodicTrack => ({
   ratchetMax: 4,
   swing: 0,
   outputs: {
-    cv: id - 1,
-    gate: id + 15,
-    control1: id + 31,
-    control2: id + 47
+    cv: 10 + (id - 1) * 4,
+    gate: 11 + (id - 1) * 4,
+    control1: 12 + (id - 1) * 4,
+    control2: 13 + (id - 1) * 4
   },
   controlPolarities: {
     control1: "unipolar",
@@ -78,9 +78,9 @@ const makeRhythmTrack = (id: number): RhythmTrack => ({
   ratchetMax: 6,
   swing: 0,
   outputs: {
-    gate: id + 15,
-    control1: id + 63,
-    control2: id + 79
+    gate: 11 + (id - 1) * 4,
+    control1: 12 + (id - 1) * 4,
+    control2: 13 + (id - 1) * 4
   },
   controlPolarities: {
     control1: "unipolar",

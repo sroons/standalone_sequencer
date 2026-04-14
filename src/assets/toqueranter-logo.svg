@@ -1,0 +1,62 @@
+<svg width="980" height="120" viewBox="0 0 980 120" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <g opacity="0.5" transform="translate(24 18)">
+    <rect x="0" y="0" width="932" height="16" rx="4" stroke="rgb(52,55,84)" />
+    <rect x="0" y="22" width="932" height="16" rx="4" stroke="rgb(52,55,84)" />
+    <rect x="0" y="44" width="932" height="16" rx="4" stroke="rgb(52,55,84)" />
+    <rect x="0" y="66" width="932" height="16" rx="4" stroke="rgb(52,55,84)" />
+
+    <rect x="14" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="90" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="166" y="2" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="242" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="318" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="394" y="2" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="470" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="546" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="622" y="2" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="698" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="774" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="850" y="2" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+
+    <rect x="52" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="128" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="204" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="280" y="24" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="356" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="432" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="508" y="24" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="584" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="660" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="736" y="24" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="812" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="888" y="24" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+
+    <rect x="14" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="90" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="166" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="242" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="318" y="46" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="394" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="470" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="546" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="622" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="698" y="46" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="774" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="850" y="46" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+
+    <rect x="52" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="128" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="204" y="68" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="280" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="356" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="432" y="68" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="508" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="584" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="660" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="736" y="68" width="24" height="12" rx="3" fill="rgb(235,110,79)" />
+    <rect x="812" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+    <rect x="888" y="68" width="24" height="12" rx="3" fill="rgb(114,213,142)" />
+
+    <line x1="456" y1="-6" x2="456" y2="88" stroke="rgb(91,169,246)" stroke-width="3" />
+  </g>
+</svg>

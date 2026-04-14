@@ -38,17 +38,28 @@ describe("randomizeTrack", () => {
 
   it("applies ratchets close to configured percentage", () => {
     const baseTrack = createDefaultTracks()[4];
+    if (baseTrack.type !== "rhythm") {
+      throw new Error("Expected rhythm track");
+    }
     const randomized = randomizeTrack(
-      { ...baseTrack, length: 64, ratchetPercentage: 25 },
+      { ...baseTrack, length: 64, density: 0.8, ratchetPercentage: 25 },
       45678
     );
 
-    const ratchetedCount = randomized.steps
+    const activeCount = randomized.steps
       .slice(0, randomized.length)
-      .filter((step) => step.ratchetCount > 1).length;
+      .filter((step) => step.active && !step.skip).length;
+    const ratchetedActiveCount = randomized.steps
+      .slice(0, randomized.length)
+      .filter((step) => step.active && !step.skip && step.ratchetCount > 1).length;
+    const ratchetedInactiveCount = randomized.steps
+      .slice(0, randomized.length)
+      .filter((step) => (!step.active || step.skip) && step.ratchetCount > 1).length;
 
-    expect(ratchetedCount).toBeGreaterThanOrEqual(10);
-    expect(ratchetedCount).toBeLessThanOrEqual(22);
+    expect(activeCount).toBeGreaterThan(20);
+    expect(ratchetedActiveCount).toBeGreaterThanOrEqual(8);
+    expect(ratchetedActiveCount).toBeLessThanOrEqual(20);
+    expect(ratchetedInactiveCount).toBe(0);
   });
 
   it("reduces default melodic active step count", () => {

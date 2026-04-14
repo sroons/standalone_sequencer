@@ -97,7 +97,22 @@ const applyRatchets = (
   max: number,
   rand: () => number
 ): void => {
-  const targetCount = clampInt((length * percentage) / 100, 0, length);
+  const activeIndices: number[] = [];
+  for (let i = 0; i < length; i += 1) {
+    if (steps[i].active && !steps[i].skip) {
+      activeIndices.push(i);
+    }
+  }
+
+  if (activeIndices.length === 0) {
+    return;
+  }
+
+  const targetCount = clampInt(
+    (activeIndices.length * percentage) / 100,
+    0,
+    activeIndices.length
+  );
   if (targetCount === 0) {
     return;
   }
@@ -106,10 +121,14 @@ const applyRatchets = (
   const indices = new Set<number>();
 
   for (let i = 0; i < targetCount; i += 1) {
-    const center = i * spacing;
+    const center = (i + 0.5) * spacing;
     const jitter = (rand() - 0.5) * Math.max(1, spacing * 0.8);
-    const index = ((Math.round(center + jitter) % length) + length) % length;
-    indices.add(index);
+    const desired = ((Math.round(center + jitter) % length) + length) % length;
+    const sortedCandidates = activeIndices
+      .slice()
+      .sort((a, b) => Math.abs(a - desired) - Math.abs(b - desired));
+    const unusedCandidate = sortedCandidates.find((candidate) => !indices.has(candidate));
+    indices.add(unusedCandidate ?? sortedCandidates[0]);
   }
 
   indices.forEach((index) => {
