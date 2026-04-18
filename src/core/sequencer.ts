@@ -146,6 +146,7 @@ export class SequencerEngine {
       step.control2,
       track.controlPolarities.control2
     );
+    const gateOnMidi = mapGateToMidi(true, step.gateStrength);
 
     let status: SequencerStepEventStatus = "output";
     if (track.muted) {
@@ -168,7 +169,8 @@ export class SequencerEngine {
         cvRaw: track.type === "melodic" ? step.cv : undefined,
         cvMidi,
         gateCc: track.outputs.gate,
-        gateMidi: mapGateToMidi(true),
+        gateStrength: step.gateStrength,
+        gateMidi: gateOnMidi,
         control1Cc: track.outputs.control1,
         control1Raw: step.control1,
         control1Midi,
@@ -217,17 +219,17 @@ export class SequencerEngine {
       this.scheduleCcMessage(
         track.id,
         track.outputs.gate,
-        mapGateToMidi(true),
+        gateOnMidi,
         gateOnAt
       );
       this.scheduleCcMessage(
         track.id,
         track.outputs.gate,
-        mapGateToMidi(false),
+        mapGateToMidi(false, step.gateStrength),
         gateOffAt
       );
 
-      this.scheduleNoteMessage(track.id, noteNumber, mapGateToMidi(true), true, gateOnAt);
+      this.scheduleNoteMessage(track.id, noteNumber, gateOnMidi, true, gateOnAt);
       this.scheduleNoteMessage(track.id, noteNumber, 0, false, gateOffAt);
     }
 

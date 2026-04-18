@@ -29,7 +29,11 @@ describe("sanitizeTrack", () => {
         gate: 999,
         control1: -20,
         control2: 300
-      }
+      },
+      steps: track.steps.map((step, index) => ({
+        ...step,
+        gateStrength: index === 0 ? 99 : step.gateStrength
+      }))
     };
     const sanitized = sanitizeTrack(candidate);
 
@@ -37,6 +41,6 @@ describe("sanitizeTrack", () => {
     expect(sanitized.outputs.gate).toBe(127);
     expect(sanitized.outputs.control1).toBe(0);
     expect(sanitized.outputs.control2).toBe(127);
+    expect(sanitized.steps[0].gateStrength).toBe(1);
   });
 });
-

@@ -51,6 +51,7 @@ export interface TrackControlPolarity {
 export interface Step {
   active: boolean;
   gateWidth: number;
+  gateStrength: number;
   cv: number;
   control1: number;
   control2: number;
@@ -136,6 +137,7 @@ export interface SequencerStepEventValues {
   cvRaw?: number;
   cvMidi?: number;
   gateCc: number;
+  gateStrength: number;
   gateMidi: number;
   control1Cc: number;
   control1Raw: number;

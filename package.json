@@ -4,6 +4,7 @@
   "description": "Standalone cross-platform MIDI sequencer",
   "main": "dist-electron/electron/main.js",
   "scripts": {
+    "install:pi": "bash ./scripts/install-pi.sh",
     "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:main\" \"npm:dev:electron\"",
     "dev:renderer": "vite --host 127.0.0.1 --port 5173",
     "dev:main": "tsc -p tsconfig.main.json --watch --preserveWatchOutput",

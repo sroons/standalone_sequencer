@@ -40,9 +40,13 @@ const randomProbability = (
   floor: number
 ): number => clamp(floor + rand() * (1 - floor), 0, 1);
 
+const randomGateStrength = (rand: () => number): number =>
+  clamp(0.25 + rand() * 0.75, 0, 1);
+
 const makeDefaultStep = (): Step => ({
   active: false,
   gateWidth: 0.5,
+  gateStrength: 1,
   cv: 60,
   control1: 0,
   control2: 0,
@@ -268,6 +272,7 @@ export const randomizeStepForTrack = (
       track.type === "melodic"
         ? clamp(0.25 + rand() * 0.7, 0.05, 1)
         : clamp(0.08 + rand() * 0.9, 0.05, 1),
+    gateStrength: randomGateStrength(rand),
     cv: track.type === "melodic" ? randomMelodicCvForStep(track, index, rand) : 0,
     control1: randomControlValue(rand, track.controlPolarities.control1),
     control2: randomControlValue(rand, track.controlPolarities.control2),
@@ -302,6 +307,7 @@ export const randomizeTrack = (inputTrack: Track, seed: number): Track => {
       steps[i] = {
         active,
         gateWidth: clamp(0.25 + rand() * 0.7, 0.05, 1),
+        gateStrength: active ? randomGateStrength(rand) : 1,
         cv,
         control1: randomControlValue(rand, track.controlPolarities.control1),
         control2: randomControlValue(rand, track.controlPolarities.control2),
@@ -321,6 +327,7 @@ export const randomizeTrack = (inputTrack: Track, seed: number): Track => {
       steps[i] = {
         active,
         gateWidth: clamp(0.08 + rand() * 0.9, 0.05, 1),
+        gateStrength: active ? randomGateStrength(rand) : 1,
         cv: 0,
         control1: randomControlValue(rand, track.controlPolarities.control1),
         control2: randomControlValue(rand, track.controlPolarities.control2),

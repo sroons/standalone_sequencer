@@ -12,5 +12,5 @@ export const mapControlToMidi = (value: number, polarity: Polarity): number => {
 export const mapCvToMidi = (value: number): number =>
   Math.round(clamp(roundToHalf(value), 0, 127));
 
-export const mapGateToMidi = (open: boolean): number => (open ? 127 : 0);
-
+export const mapGateToMidi = (open: boolean, strength = 1): number =>
+  open ? Math.round(clamp(strength, 0, 1) * 127) : 0;

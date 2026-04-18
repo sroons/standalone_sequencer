@@ -1,10 +1,11 @@
 import { MAX_STEPS, type Track, type Step, type MelodicTrack } from "./types";
-import { clamp, clampInt, roundToHalf } from "./utils";
+import { clamp, clampInt, isFiniteNumber, roundToHalf } from "./utils";
 import { isQuartertoneScale } from "./scales";
 
 const sanitizeStep = (step: Step): Step => ({
   active: Boolean(step.active),
   gateWidth: clamp(step.gateWidth, 0.05, 1),
+  gateStrength: clamp(isFiniteNumber(step.gateStrength) ? step.gateStrength : 1, 0, 1),
   cv: clamp(step.cv, 0, 127),
   control1: clamp(step.control1, -1, 1),
   control2: clamp(step.control2, -1, 1),
@@ -69,6 +70,7 @@ export const sanitizeTrack = <T extends Track>(inputTrack: T): T => {
     track.steps.push({
       active: false,
       gateWidth: 0.5,
+      gateStrength: 1,
       cv: 60,
       control1: 0,
       control2: 0,

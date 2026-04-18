@@ -16,6 +16,7 @@ import { sanitizeTrack } from "./validation";
 const createDefaultStep = (): Step => ({
   active: false,
   gateWidth: 0.5,
+  gateStrength: 1,
   cv: 60,
   control1: 0,
   control2: 0,
@@ -136,6 +137,7 @@ export const captureSnapshot = (state: AppState): Snapshot => ({
 const morphStep = (a: Step, b: Step, amount: number): Step => ({
   active: amount >= 0.5 ? b.active : a.active,
   gateWidth: lerp(a.gateWidth, b.gateWidth, amount),
+  gateStrength: lerp(a.gateStrength, b.gateStrength, amount),
   cv: lerp(a.cv, b.cv, amount),
   control1: lerp(a.control1, b.control1, amount),
   control2: lerp(a.control2, b.control2, amount),

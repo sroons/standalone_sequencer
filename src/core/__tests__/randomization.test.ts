@@ -122,6 +122,34 @@ describe("randomizeTrack", () => {
     );
   });
 
+  it("randomizes gate strength for active steps", () => {
+    const baseTrack = createDefaultTracks()[4];
+    if (baseTrack.type !== "rhythm") {
+      throw new Error("Expected rhythm track");
+    }
+
+    const randomized = randomizeTrack(
+      {
+        ...baseTrack,
+        length: 64,
+        density: 0.85
+      },
+      334455
+    );
+
+    const activeGateStrengths = randomized.steps
+      .slice(0, randomized.length)
+      .filter((step) => step.active)
+      .map((step) => step.gateStrength);
+    const uniqueRoundedGateStrengths = new Set(
+      activeGateStrengths.map((value) => value.toFixed(2))
+    );
+
+    expect(activeGateStrengths.length).toBeGreaterThan(10);
+    expect(activeGateStrengths.every((value) => value >= 0 && value <= 1)).toBe(true);
+    expect(uniqueRoundedGateStrengths.size).toBeGreaterThan(1);
+  });
+
   it("randomized enabled step conforms to melodic scale/range and ratchet settings", () => {
     const baseTrack = createDefaultTracks()[0];
     if (baseTrack.type !== "melodic") {

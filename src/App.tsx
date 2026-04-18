@@ -42,9 +42,12 @@ const parseNumber = (value: string, fallback: number): number => {
   return Number.isFinite(next) ? next : fallback;
 };
 
+const randomGateStrength = (): number => 0.25 + Math.random() * 0.75;
+
 const emptyStep = (): Step => ({
   active: false,
   gateWidth: 0.5,
+  gateStrength: 1,
   cv: 60,
   control1: 0,
   control2: 0,
@@ -711,7 +714,8 @@ function App() {
                           </span>
                         ) : null}
                         <span>
-                          Gate CC{trackOutputValues.gateCc}:{trackOutputValues.gateMidi}
+                          Gate {trackOutputValues.gateStrength.toFixed(2)} → CC
+                          {trackOutputValues.gateCc}:{trackOutputValues.gateMidi}
                         </span>
                         <span>
                           C1 {trackOutputValues.control1Raw.toFixed(2)} → CC
@@ -1250,7 +1254,11 @@ function App() {
                               onChange={(event) =>
                                 updateStep(track.id, index, (currentStep) => ({
                                   ...currentStep,
-                                  active: event.target.checked
+                                  active: event.target.checked,
+                                  gateStrength:
+                                    event.target.checked && !currentStep.active
+                                      ? randomGateStrength()
+                                      : currentStep.gateStrength
                                 }))
                               }
                             />
@@ -1284,6 +1292,26 @@ function App() {
                               }
                             />
                             <span>{step.gateWidth.toFixed(2)}</span>
+                          </label>
+                          <label>
+                            Gate Strength
+                            <input
+                              type="range"
+                              min={0}
+                              max={1}
+                              step={0.01}
+                              value={step.gateStrength}
+                              onChange={(event) =>
+                                updateStep(track.id, index, (currentStep) => ({
+                                  ...currentStep,
+                                  gateStrength: parseNumber(
+                                    event.target.value,
+                                    currentStep.gateStrength
+                                  )
+                                }))
+                              }
+                            />
+                            <span>{step.gateStrength.toFixed(2)}</span>
                           </label>
                           <label>
                             Ratchets
