@@ -20,7 +20,7 @@ Cross-platform Electron sequencer with 6 tracks:
 - `npm run test:single -- src/core/__tests__/randomization.test.ts` - run one test file
 - `npm run build` - production build (renderer + Electron main/preload)
 - `npm run dist` - package distributables with electron-builder
-- `npm run install:pi` - Pi installer (runs `setup-pi-midi.sh` first, then app install/build)
+- `npm run install:pi -- --synth-match "<synth-name>"` - Pi installer (runs `setup-pi-midi.sh` first, then app install/build)
 
 ## Implemented features
 
@@ -54,17 +54,19 @@ Use `scripts/install-pi.sh` on your Pi as the installer. It runs
 `scripts/setup-pi-midi.sh` first, then installs app dependencies and builds the app.
 
 `setup-pi-midi.sh` installs/builds `rtpmidid`, configures persistent systemd
-services, and auto-routes incoming RTP-MIDI to **Spaluter Desktop** by default.
+services, and auto-routes incoming RTP-MIDI to the synth name you provide.
 
 Example:
 
 ```bash
-./scripts/install-pi.sh
+./scripts/install-pi.sh --synth-match "My Synth"
 # or
-npm run install:pi
+npm run install:pi -- --synth-match "My Synth"
 ```
 
 Useful options:
 
 - If you only want MIDI setup (without app install/build), run:
-  `./scripts/setup-pi-midi.sh`
+  `./scripts/setup-pi-midi.sh --synth-match "My Synth"`
+- You can skip synth routing setup and install RTP-MIDI service only:
+  `./scripts/install-pi.sh --skip-autoconnect`

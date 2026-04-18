@@ -4,10 +4,10 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  ./scripts/setup-pi-midi.sh [options]
+  ./scripts/setup-pi-midi.sh --synth-match "<synth name substring>" [options]
 
 Options:
-  --synth-match <text>   Override synth match substring (default: Spaluter Desktop).
+  --synth-match <text>   Substring used to find your synth input in `aconnect -i` (required unless --skip-autoconnect).
   --rtp-name <name>      RTP-MIDI session name announced by Pi (default: RaspberryPi).
   --rtp-port <port>      RTP-MIDI base UDP port (default: 5004).
   --skip-autoconnect     Install RTP-MIDI service only; do not configure synth auto-routing.
@@ -29,7 +29,7 @@ require_cmd() {
   command -v "$1" >/dev/null 2>&1 || fail "Required command not found: $1"
 }
 
-SYNTH_MATCH="Spaluter Desktop"
+SYNTH_MATCH=""
 RTP_NAME="RaspberryPi"
 RTP_PORT="5004"
 SKIP_AUTOCONNECT=0
@@ -72,6 +72,10 @@ done
 
 if [[ "${EUID}" -eq 0 ]]; then
   fail "Run this script as your normal Pi user (with sudo access), not as root."
+fi
+
+if [[ "${SKIP_AUTOCONNECT}" -eq 0 && -z "${SYNTH_MATCH}" ]]; then
+  fail "--synth-match is required unless you pass --skip-autoconnect."
 fi
 
 if ! [[ "${RTP_PORT}" =~ ^[0-9]+$ ]]; then
