@@ -70,3 +70,60 @@ Useful options:
   `./scripts/setup-pi-midi.sh --synth-match "My Synth"`
 - You can skip synth routing setup and install RTP-MIDI service only:
   `./scripts/install-pi.sh --skip-autoconnect`
+
+## Raspberry Pi boot-time RTP-MIDI recovery (headless)
+
+If RTP-MIDI disappears after Pi reboot, add a boot-time bootstrap service that
+re-initializes Bonjour (`avahi-daemon`) and `rtpmidid`, then verifies the RTP
+port is listening.
+
+Create helper script:
+
+```bash
+sudo tee /usr/local/sbin/ensure-rtpmidi.sh >/dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+systemctl restart avahi-daemon
+sleep 4
+systemctl restart rtpmidid
+
+# Verify RTP-MIDI server socket (example port 5006).
+ss -H -lun 'sport = :5006' | grep -q .
+EOF
+sudo chmod 755 /usr/local/sbin/ensure-rtpmidi.sh
+```
+
+Create one-shot bootstrap unit:
+
+```bash
+sudo tee /etc/systemd/system/rtpmidi-bootstrap.service >/dev/null <<'EOF'
+[Unit]
+Description=Ensure RTP-MIDI connectivity after boot
+Wants=network-online.target avahi-daemon.service rtpmidid.service
+After=network-online.target avahi-daemon.service rtpmidid.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ensure-rtpmidi.sh
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now rtpmidi-bootstrap.service
+```
+
+Verification:
+
+```bash
+systemctl is-active avahi-daemon rtpmidid
+sudo journalctl -u rtpmidi-bootstrap.service -n 80 --no-pager
+```
+
+From macOS, confirm discovery:
+
+```bash
+dns-sd -B _apple-midi._udp local
+```

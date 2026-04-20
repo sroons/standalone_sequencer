@@ -210,6 +210,19 @@ function App() {
     });
   };
 
+  const resetTrackStepPositions = (): void => {
+    setTrackCurrentStepById(
+      Object.fromEntries(stateRef.current.tracks.map((track) => [track.id, 0]))
+    );
+    setTrackOutputById({});
+  };
+
+  const resetTransport = (): void => {
+    sequencerRef.current?.reset();
+    resetTrackStepPositions();
+    setStatusMessage("Tracks reset to step 1.");
+  };
+
   const toggleTransport = (): void => {
     if (stateRef.current.globalClock.isRunning) {
       sequencerRef.current?.stop();
@@ -223,9 +236,7 @@ function App() {
 
     sequencerRef.current?.reset();
     sequencerRef.current?.start();
-    setTrackCurrentStepById(
-      Object.fromEntries(stateRef.current.tracks.map((track) => [track.id, 0]))
-    );
+    resetTrackStepPositions();
     midiRouterRef.current.sendClockStart();
     setState((previous) => ({
       ...previous,
@@ -448,6 +459,7 @@ function App() {
           >
             {state.globalClock.isRunning ? "Stop" : "Start"}
           </button>
+          <button onClick={resetTransport}>Reset</button>
           <button onClick={randomizeAll}>Randomize All Tracks</button>
           <button onClick={panic}>Panic</button>
         </div>
