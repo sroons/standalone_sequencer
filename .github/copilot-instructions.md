@@ -38,3 +38,9 @@
 - **Always sanitize after structural track edits** (use `sanitizeTrack` / `sanitizeAppState`) so UI edits and file imports cannot bypass constraints.
 - **Track linking only propagates edits to same-type tracks** sharing `linkedGroup`.
 - **Randomization should be seed-driven** (global `randomSeed` + per-track `seed`) to keep reproducible results.
+
+## System configuration execution rules
+
+- If a task requires **macOS system configuration**, perform the configuration directly instead of only describing steps.
+- If a task requires **Raspberry Pi system configuration**, perform it via **SSH** (not RealVNC/manual-only guidance), unless SSH access is unavailable.
+- If credentials, confirmations, or elevated approvals are required, ask for them and continue once provided.

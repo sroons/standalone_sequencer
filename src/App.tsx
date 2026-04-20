@@ -21,19 +21,27 @@ import {
   type ScaleName,
   type SequencerStepEvent,
   type Step,
+  type TimeSignature,
   type Track
 } from "./core/types";
 import { clamp } from "./core/utils";
 import { sanitizeTrack } from "./core/validation";
 
 const TIME_SIGNATURE_OPTIONS = [
-  { label: "4/4", numerator: 4, denominator: 4 },
+  { label: "2/4", numerator: 2, denominator: 4 },
   { label: "3/4", numerator: 3, denominator: 4 },
-  { label: "6/8", numerator: 6, denominator: 8 },
+  { label: "4/4", numerator: 4, denominator: 4 },
   { label: "5/4", numerator: 5, denominator: 4 },
   { label: "7/4", numerator: 7, denominator: 4 },
+  { label: "5/8", numerator: 5, denominator: 8 },
+  { label: "6/8", numerator: 6, denominator: 8 },
+  { label: "7/8", numerator: 7, denominator: 8 },
   { label: "9/8", numerator: 9, denominator: 8 },
-  { label: "12/8", numerator: 12, denominator: 8 }
+  { label: "11/8", numerator: 11, denominator: 8 },
+  { label: "12/8", numerator: 12, denominator: 8 },
+  { label: "13/8", numerator: 13, denominator: 8 },
+  { label: "15/8", numerator: 15, denominator: 8 },
+  { label: "17/8", numerator: 17, denominator: 8 }
 ];
 const STEP_PAGE_SIZE = 16;
 
@@ -231,8 +239,29 @@ function App() {
 
   const randomizeOneTrack = (trackId: number): void => {
     applyTrackUpdate(trackId, (track) =>
-      randomizeTrack(track, stateRef.current.randomSeed + track.seed + trackId * 101)
+      randomizeTrack(track, stateRef.current.randomSeed + track.seed + track.id * 101)
     );
+  };
+
+  const updateRhythmTimeSignature = (
+    trackId: number,
+    updater: (timeSignature: TimeSignature) => TimeSignature
+  ): void => {
+    applyTrackUpdate(trackId, (nextTrack) => {
+      if (nextTrack.type !== "rhythm") {
+        return nextTrack;
+      }
+
+      const updatedTrack: Track = {
+        ...nextTrack,
+        timeSignature: updater(nextTrack.timeSignature)
+      };
+
+      return randomizeTrack(
+        updatedTrack,
+        stateRef.current.randomSeed + updatedTrack.seed + updatedTrack.id * 101
+      );
+    });
   };
 
   const toggleVisualStep = (trackId: number, stepIndex: number): void => {
@@ -1004,23 +1033,16 @@ function App() {
                             const [numerator, denominator] = event.target.value
                               .split("/")
                               .map((part) => Number(part));
-                            applyTrackUpdate(track.id, (nextTrack) =>
-                              nextTrack.type === "rhythm"
-                                ? {
-                                    ...nextTrack,
-                                    timeSignature: {
-                                      numerator: parseNumber(
-                                        String(numerator),
-                                        nextTrack.timeSignature.numerator
-                                      ),
-                                      denominator: parseNumber(
-                                        String(denominator),
-                                        nextTrack.timeSignature.denominator
-                                      )
-                                    }
-                                  }
-                                : nextTrack
-                            );
+                            updateRhythmTimeSignature(track.id, (timeSignature) => ({
+                              numerator: parseNumber(
+                                String(numerator),
+                                timeSignature.numerator
+                              ),
+                              denominator: parseNumber(
+                                String(denominator),
+                                timeSignature.denominator
+                              )
+                            }));
                           }}
                         >
                           {TIME_SIGNATURE_OPTIONS.map((option) => (
@@ -1041,20 +1063,13 @@ function App() {
                           max={32}
                           value={track.timeSignature.numerator}
                           onChange={(event) =>
-                            applyTrackUpdate(track.id, (nextTrack) =>
-                              nextTrack.type === "rhythm"
-                                ? {
-                                    ...nextTrack,
-                                    timeSignature: {
-                                      ...nextTrack.timeSignature,
-                                      numerator: parseNumber(
-                                        event.target.value,
-                                        nextTrack.timeSignature.numerator
-                                      )
-                                    }
-                                  }
-                                : nextTrack
-                            )
+                            updateRhythmTimeSignature(track.id, (timeSignature) => ({
+                              ...timeSignature,
+                              numerator: parseNumber(
+                                event.target.value,
+                                timeSignature.numerator
+                              )
+                            }))
                           }
                         />
                       </label>
@@ -1066,20 +1081,13 @@ function App() {
                           max={32}
                           value={track.timeSignature.denominator}
                           onChange={(event) =>
-                            applyTrackUpdate(track.id, (nextTrack) =>
-                              nextTrack.type === "rhythm"
-                                ? {
-                                    ...nextTrack,
-                                    timeSignature: {
-                                      ...nextTrack.timeSignature,
-                                      denominator: parseNumber(
-                                        event.target.value,
-                                        nextTrack.timeSignature.denominator
-                                      )
-                                    }
-                                  }
-                                : nextTrack
-                            )
+                            updateRhythmTimeSignature(track.id, (timeSignature) => ({
+                              ...timeSignature,
+                              denominator: parseNumber(
+                                event.target.value,
+                                timeSignature.denominator
+                              )
+                            }))
                           }
                         />
                       </label>

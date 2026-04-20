@@ -195,6 +195,28 @@ const rhythmStepActivationChance = (track: Extract<Track, { type: "rhythm" }>, s
   return baseChance;
 };
 
+const applyTrack5OddMeterDefault = (
+  steps: Step[],
+  length: number,
+  beatsPerMeasure: number
+): void => {
+  const measureBeats = clampInt(beatsPerMeasure, 1, MAX_STEPS);
+  if (measureBeats <= 0) {
+    return;
+  }
+
+  for (let i = 0; i < length; i += 1) {
+    const beatIndex = i % measureBeats;
+    const isActive =
+      measureBeats <= 2 ? beatIndex === 0 : beatIndex < measureBeats - 2 && beatIndex % 2 === 0;
+    steps[i].active = isActive;
+    steps[i].skip = false;
+    if (isActive) {
+      steps[i].probability = 1;
+    }
+  }
+};
+
 const randomRatchetCount = (track: Track, rand: () => number): number => {
   const shouldRatchet = rand() < clamp(track.ratchetPercentage / 100, 0, 1);
   if (!shouldRatchet) {
@@ -336,6 +358,10 @@ export const randomizeTrack = (inputTrack: Track, seed: number): Track => {
         probability: randomProbability(rand, track.probabilityFloor),
         skip: rand() < track.stepSkipChance
       };
+    }
+
+    if (track.id === 5 && track.timeSignature.numerator % 2 === 1) {
+      applyTrack5OddMeterDefault(steps, track.length, track.timeSignature.numerator);
     }
   }
 

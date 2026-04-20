@@ -72,54 +72,62 @@ describe("randomizeTrack", () => {
     expect(activeCount).toBeLessThanOrEqual(8);
   });
 
-  it("biases rhythm activation toward beat 1 and 3 onsets", () => {
+  it("always activates rhythm downbeats and aligns rhythm length to the time signature numerator", () => {
     const baseTrack = createDefaultTracks()[4];
     if (baseTrack.type !== "rhythm") {
       throw new Error("Expected rhythm track");
     }
 
-    let strongBeatActive = 0;
-    let strongBeatTotal = 0;
-    let weakBeatActive = 0;
-    let weakBeatTotal = 0;
+    const randomized = randomizeTrack(
+      {
+        ...baseTrack,
+        length: 64,
+        subdivision: "1/16",
+        timeSignature: { numerator: 5, denominator: 4 },
+        density: 0.24
+      },
+      123456
+    );
 
-    for (let seed = 1; seed <= 180; seed += 1) {
-      const randomized = randomizeTrack(
-        {
-          ...baseTrack,
-          length: 64,
-          subdivision: "1/16",
-          timeSignature: { numerator: 4, denominator: 4 },
-          density: 0.24
-        },
-        seed
-      );
+    expect(randomized.length % 5).toBe(0);
+    for (let stepIndex = 0; stepIndex < randomized.length; stepIndex += 5) {
+      expect(randomized.steps[stepIndex].active).toBe(true);
+      expect(randomized.steps[stepIndex].skip).toBe(false);
+      expect(randomized.steps[stepIndex].probability).toBe(1);
+    }
+  });
 
-      for (let stepIndex = 0; stepIndex < randomized.length; stepIndex += 1) {
-        if (stepIndex % 4 !== 0) {
-          continue;
-        }
-
-        const beatInMeasure = ((stepIndex / 4) % 4) + 1;
-        const isStrongBeat = beatInMeasure === 1 || beatInMeasure === 3;
-
-        if (isStrongBeat) {
-          strongBeatTotal += 1;
-          if (randomized.steps[stepIndex].active) {
-            strongBeatActive += 1;
-          }
-        } else {
-          weakBeatTotal += 1;
-          if (randomized.steps[stepIndex].active) {
-            weakBeatActive += 1;
-          }
-        }
-      }
+  it("uses the odd-meter default gate pattern on track 5", () => {
+    const baseTrack = createDefaultTracks()[4];
+    if (baseTrack.type !== "rhythm") {
+      throw new Error("Expected rhythm track");
     }
 
-    expect(strongBeatActive / strongBeatTotal).toBeGreaterThan(
-      weakBeatActive / weakBeatTotal
+    const randomizedFiveFour = randomizeTrack(
+      {
+        ...baseTrack,
+        length: 10,
+        timeSignature: { numerator: 5, denominator: 4 },
+        density: 0.9
+      },
+      2468
     );
+    expect(
+      randomizedFiveFour.steps.slice(0, 10).map((step) => step.active)
+    ).toEqual([true, false, true, false, false, true, false, true, false, false]);
+
+    const randomizedSevenFour = randomizeTrack(
+      {
+        ...baseTrack,
+        length: 7,
+        timeSignature: { numerator: 7, denominator: 4 },
+        density: 0.9
+      },
+      97531
+    );
+    expect(
+      randomizedSevenFour.steps.slice(0, 7).map((step) => step.active)
+    ).toEqual([true, false, true, false, true, false, false]);
   });
 
   it("randomizes gate strength for active steps", () => {

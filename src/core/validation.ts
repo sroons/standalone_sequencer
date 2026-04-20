@@ -23,6 +23,27 @@ const enforceNoAdjacentGlide = (steps: Step[], length: number): void => {
   }
 };
 
+const snapLengthToMeasureBeats = (length: number, beatsPerMeasure: number): number => {
+  const safeBeatsPerMeasure = clampInt(beatsPerMeasure, 1, MAX_STEPS);
+  const maxMeasures = Math.max(1, Math.floor(MAX_STEPS / safeBeatsPerMeasure));
+  const minMeasures = safeBeatsPerMeasure % 2 === 1 ? 2 : 1;
+  const snappedMeasures = clampInt(
+    Math.round(length / safeBeatsPerMeasure),
+    Math.min(minMeasures, maxMeasures),
+    maxMeasures
+  );
+  return snappedMeasures * safeBeatsPerMeasure;
+};
+
+const enforceRhythmDownbeats = (steps: Step[], length: number, beatsPerMeasure: number): void => {
+  const measureBeats = clampInt(beatsPerMeasure, 1, MAX_STEPS);
+  for (let i = 0; i < length; i += measureBeats) {
+    steps[i].active = true;
+    steps[i].skip = false;
+    steps[i].probability = 1;
+  }
+};
+
 const enforceQuartertoneAdjacency = (track: MelodicTrack): void => {
   if (!isQuartertoneScale(track.scale) || track.length <= 1) {
     return;
@@ -100,6 +121,8 @@ export const sanitizeTrack = <T extends Track>(inputTrack: T): T => {
       denominator: clampInt(track.timeSignature.denominator, 1, 32)
     };
     track.density = clamp(track.density, 0, 1);
+    track.length = snapLengthToMeasureBeats(track.length, track.timeSignature.numerator);
+    enforceRhythmDownbeats(track.steps, track.length, track.timeSignature.numerator);
   }
 
   enforceNoAdjacentGlide(track.steps, track.length);
